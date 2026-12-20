@@ -5113,6 +5113,77 @@ function showWorker() {
 
   alert('مرحباً بك، واجهة العامل');
 }
+<!-- Barcode Scanner Input (Worker 3D View Only) -->
+<div id="nouaoura-barcode-bar" style="position:fixed;bottom:16px;right:16px;z-index:9999;background:#141414;color:#fff;padding:10px 12px;border-radius:10px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.35);">
+  <span style="font-size:12px;opacity:.85;">Code-barres:</span>
+  <input
+    id="nouaoura-barcode-input"
+    type="text"
+    placeholder="Scannez le panneau..."
+    autocomplete="off"
+    style="width:170px;padding:6px 8px;border-radius:6px;border:1px solid #444;background:#222;color:#fff;"
+  />
+  <button id="nouaoura-barcode-go" type="button" style="padding:6px 10px;border-radius:6px;border:0;background:#d97706;color:#fff;cursor:pointer;">
+    3D
+  </button>
+</div>
 
+<script>
+(function () {
+  // 1. Hide client/admin browsing triggers if any remain in the DOM
+  const blockedKeywords = ['client', 'clients', 'زبائن', 'ملفات', 'admin', 'مدير'];
+  document.querySelectorAll('a, button, [data-tab], [data-view]').forEach((el) => {
+    const txt = (el.textContent || '').toLowerCase();
+    const attr = ((el.getAttribute('data-tab') || '') + ' ' + (el.getAttribute('data-view') || '')).toLowerCase();
+    if (blockedKeywords.some((k) => txt.includes(k) || attr.includes(k))) {
+      if (!el.closest('#nouaoura-barcode-bar')) {
+        el.style.display = 'none';
+      }
+    }
+  });
+
+  // 2. Focus scanner input automatically (without stealing focus while typing inside another input)
+  const input = document.getElementById('nouaoura-barcode-input');
+  const btn = document.getElementById('nouaoura-barcode-go');
+
+  function openPanelIn3D(rawCode) {
+    const code = String(rawCode || '').trim();
+    if (!code) return;
+
+    // Normalize values like "P-04" or "04" -> "4" if needed
+    const panelId = code.replace(/^panel[-_]?/i, '');
+
+    // Hook into whichever 3D viewer API exists in index.html
+    if (typeof window.focusPanelIn3D === 'function') {
+      window.focusPanelIn3D(panelId);
+    } else if (typeof window.open3DMontage === 'function') {
+      window.open3DMontage(panelId);
+    } else {
+      window.dispatchEvent(new CustomEvent('nouaoura:scan-panel', { detail: { code, panelId } }));
+      console.warn('Nouaoura 3D hook: connect "nouaoura:scan-panel" to your 3D highlight/camera function.', panelId);
+    }
+
+    input.value = '';
+  }
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      openPanelIn3D(input.value);
+    }
+  });
+
+  btn.addEventListener('click', () => openPanelIn3D(input.value));
+
+  document.addEventListener('click', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') {
+      setTimeout(() => input.focus(), 50);
+    }
+  });
+
+  input.focus();
+})();
+</script>
 function—
 </html>
