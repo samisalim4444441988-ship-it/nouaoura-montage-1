@@ -5147,25 +5147,33 @@ function showWorker() {
   const btn = document.getElementById('nouaoura-barcode-go');
 
   function openPanelIn3D(rawCode) {
-    const code = String(rawCode || '').trim();
-    if (!code) return;
+  const code = String(rawCode || '').trim();
+  if (!code) return;
 
-    // Normalize values like "P-04" or "04" -> "4" if needed
-    const panelId = code.replace(/^panel[-_]?/i, '');
-
-    // Hook into whichever 3D viewer API exists in index.html
-    if (typeof window.focusPanelIn3D === 'function') {
-      window.focusPanelIn3D(panelId);
-    } else if (typeof window.open3DMontage === 'function') {
-      window.open3DMontage(panelId);
-    } else {
-      window.dispatchEvent(new CustomEvent('nouaoura:scan-panel', { detail: { code, panelId } }));
-      console.warn('Nouaoura 3D hook: connect "nouaoura:scan-panel" to your 3D highlight/camera function.', panelId);
+  // استخراج معرف اللوحة إذا كان النص عبارة عن رابط
+  let id = code;
+  try {
+    if (code.startsWith('http')) {
+      const url = new URL(code);
+      id = url.searchParams.get('panel') || url.pathname.split('/').pop() || id;
     }
+  } catch (e) {}
 
-    input.value = '';
+  const panelId = id.replace(/^panel[-_]?/i, '');
+
+  if (typeof window.focusPanelIn3D === 'function') {
+    window.focusPanelIn3D(panelId);
+  } else if (typeof window.open3DMontage === 'function') {
+    window.open3DMontage(panelId);
+  } else {
+    window.dispatchEvent(new CustomEvent('nouaoura:scan-panel', { detail: { code, panelId } }));
   }
 
+  if (typeof input !== 'undefined' && input) {
+    input.value = '';
+    input.focus();
+  }
+}
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
